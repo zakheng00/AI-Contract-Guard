@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Contract {
+  id        String     @id @default(cuid())
+  filename  String
+  filePath  String
+  uploader  String
+  fileType  String     // "pdf" or "docx"
+  fileSize  Int        // in bytes
+  uploadedAt DateTime  @default(now())
+  updatedAt DateTime   @updatedAt
+
+  auditResults AuditResult[]
+  versionHistory ContractVersion[]
+}
+
+model AuditResult {
+  id        String     @id @default(cuid())
+  contractId String
+  contract  Contract   @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  
+  risks     String     // JSON array of risk objects
+  summary   String     // Overall summary
+  riskScore Int        // 0-100 score
+  
+  analyzedAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+
+  @@index([contractId])
+}
+
+model ContractVersion {
+  id        String     @id @default(cuid())
+  contractId String
+  contract  Contract   @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  
+  versionNumber Int
+  filePath  String
+  changes   String     // JSON describing what changed
+  
+  createdAt DateTime  @default(now())
+
+  @@index([contractId])
+}

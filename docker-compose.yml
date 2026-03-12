@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # Frontend - React with Vite
+  frontend:
+    build:
+      context: ./frontend-react
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:3000/api
+    volumes:
+      - ./frontend-react/src:/app/src
+    depends_on:
+      - api-server
+
+  # Backend - Node.js with Express
+  api-server:
+    build:
+      context: ./server-node
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: file:./dev.db
+      PYTHON_AI_URL: http://ai-engine:8000
+    volumes:
+      - ./server-node/src:/app/src
+      - ./uploads:/app/uploads
+    depends_on:
+      - ai-engine
+    command: npm run dev
+
+  # AI Engine - Python FastAPI
+  ai-engine:
+    build:
+      context: ./ai-engine-python
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      PYTHON_ENV: development
+    volumes:
+      - ./ai-engine-python:/app
+      - ./uploads:/app/uploads
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  # Optional: Database (if using PostgreSQL instead of SQLite)
+  # postgres:
+  #   image: postgres:15-alpine
+  #   environment:
+  #     POSTGRES_DB: contract_guard
+  #     POSTGRES_PASSWORD: dev_password
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
+  # Uncomment if using PostgreSQL
+
+networks:
+  default:
+    name: contract-guard-network

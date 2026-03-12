@@ -1,0 +1,80 @@
+{
+  "name": "AI Contract Guard - Dify Workflow",
+  "type": "workflow",
+  "version": "1.0.0",
+  "description": "Dify workflow for advanced contract analysis and clause validation",
+  "nodes": [
+    {
+      "id": "input",
+      "type": "start",
+      "data": {
+        "inputs": [
+          {
+            "name": "contract_text",
+            "type": "string",
+            "required": true,
+            "description": "Full contract text"
+          },
+          {
+            "name": "extracted_clauses",
+            "type": "array",
+            "required": true,
+            "description": "Pre-extracted clauses"
+          }
+        ]
+      }
+    },
+    {
+      "id": "extract_clauses",
+      "type": "llm",
+      "data": {
+        "prompt": "Extract and categorize the following contract clauses: {{contract_text}}\n\nIdentify: Payment Terms, Confidentiality, Termination, IP Rights, Warranties, Liability, Governing Law, Penalties\n\nReturn as structured JSON with clause names and contents.",
+        "model": "gpt-4"
+      }
+    },
+    {
+      "id": "knowledge_base_rag",
+      "type": "knowledge_retrieval",
+      "data": {
+        "knowledge_base_id": "legal-compliance-kb",
+        "query": "contract compliance standards {{extracted_clauses}}",
+        "top_k": 5
+      }
+    },
+    {
+      "id": "compliance_check",
+      "type": "llm",
+      "data": {
+        "prompt": "Based on the knowledge base and standard legal practices:\n\nExtracted Clauses: {{extract_clauses.output}}\n\nStandard Requirements: {{knowledge_base_rag.output}}\n\nAnalyze each clause for:\n1. Compliance with standards\n2. Potential risks\n3. Missing elements\n4. Recommendations\n\nReturn JSON: {clause_name, status, reason, suggestion}",
+        "model": "gpt-4"
+      }
+    },
+    {
+      "id": "generate_report",
+      "type": "template",
+      "data": {
+        "template": "## Contract Analysis Report\n\n**Risks Identified**: {{compliance_check.risks.length}}\n\n{{#each compliance_check.risks}}\n- {{this.clause_name}}: {{this.status}}\n{{/each}}\n\n**Summary**: {{compliance_check.summary}}"
+      }
+    },
+    {
+      "id": "output",
+      "type": "end",
+      "data": {
+        "outputs": [
+          {
+            "name": "analysis_result",
+            "type": "object",
+            "description": "Complete analysis with risks and recommendations"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    { "source": "input", "target": "extract_clauses" },
+    { "source": "extract_clauses", "target": "knowledge_base_rag" },
+    { "source": "knowledge_base_rag", "target": "compliance_check" },
+    { "source": "compliance_check", "target": "generate_report" },
+    { "source": "generate_report", "target": "output" }
+  ]
+}
